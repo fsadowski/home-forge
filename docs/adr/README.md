@@ -39,6 +39,7 @@ Update this index in the same change as any new ADR or status change.
 
 ### System-wide
 
-| ADR                                           | Title                         | Status   |
-| --------------------------------------------- | ----------------------------- | -------- |
-| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | accepted |
+| ADR                                             | Title                           | Status   |
+| ----------------------------------------------- | ------------------------------- | -------- |
+| [0001](0001-record-architecture-decisions.md)   | Record architecture decisions   | accepted |
+| [0002](0002-pin-workstation-tools-with-mise.md) | Pin Workstation tools with mise | accepted |
