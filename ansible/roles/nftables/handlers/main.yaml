@@ -1,0 +1,8 @@
+---
+# The unit's ExecReload runs `nft -f`, which replaces only the home_forge
+# table, atomically. Never use state=restarted or stopped: the unit's ExecStop
+# runs `nft flush ruleset`, which wipes Docker's and k3s's tables too.
+- name: Reload nftables
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: reloaded

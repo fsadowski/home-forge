@@ -1,0 +1,13 @@
+---
+- name: Install nftables
+  ansible.builtin.package:
+    name: nftables
+    state: present
+
+# Ubuntu Server ships ufw inactive. Enabling it later would add a second owner
+# of the firewall rules. It is only a Recommends of ubuntu-standard, so
+# removing it removes nothing else.
+- name: Remove ufw
+  ansible.builtin.package:
+    name: ufw
+    state: absent

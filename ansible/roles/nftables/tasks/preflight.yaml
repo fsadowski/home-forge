@@ -1,0 +1,71 @@
+---
+# SSH is the only way in that the ruleset leaves open. If the Workstation's own
+# address is not in the source list, the next connection is dropped. The
+# session that applies the change survives, because established connections
+# are accepted, so the lockout would only show on the next run. Fail before
+# anything changes instead.
+- name: Assert the SSH sources are set in the inventory
+  ansible.builtin.assert:
+    that:
+      - nftables_ssh_sources is defined
+      - nftables_ssh_sources is not string
+      - nftables_ssh_sources | length > 0
+    fail_msg: >-
+      Set nftables_ssh_sources to the CIDRs that may reach SSH, as
+      inventory/home-forge.example.yaml shows.
+    quiet: true
+
+# sudo's env_reset drops SSH_CLIENT, so it is read without become. check_mode
+# is off because the guard has to run during --check too; it changes nothing.
+- name: Read the Workstation's address as the Host sees it
+  ansible.builtin.command: printenv SSH_CLIENT
+  become: false
+  register: nftables_ssh_client
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Assert the Workstation's address is known
+  ansible.builtin.assert:
+    that:
+      - nftables_ssh_client.rc == 0
+      - nftables_ssh_client.stdout | trim | length > 0
+    fail_msg: >-
+      SSH_CLIENT is not set, so the Workstation's address is unknown and the
+      source list cannot be checked against it.
+    quiet: true
+
+# Python's ipaddress module does the CIDR match, so no collection is needed.
+# The address and CIDRs are passed as arguments, never interpolated into code.
+# A CIDR with host bits set, such as 192.0.2.5/24, makes ip_network raise:
+# a malformed list is a bug to fix, not to guess around.
+- name: Check the Workstation's address against the SSH sources
+  ansible.builtin.command:
+    argv: "{{ nftables_cidr_check_argv + [nftables_workstation_address] + nftables_ssh_sources }}"
+  vars:
+    nftables_cidr_check_argv:
+      - "{{ ansible_python_interpreter }}"
+      - -c
+      - |
+        import ipaddress, sys
+        address = ipaddress.ip_address(sys.argv[1])
+        # sshd on a dual-stack socket reports IPv4 clients as ::ffff:a.b.c.d.
+        if address.version == 6 and address.ipv4_mapped:
+            address = address.ipv4_mapped
+        sys.exit(0 if any(address in ipaddress.ip_network(cidr) for cidr in sys.argv[2:]) else 1)
+    nftables_workstation_address: "{{ (nftables_ssh_client.stdout | trim).split()[0] }}"
+  register: nftables_cidr_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Assert the Workstation's address is in the SSH sources
+  ansible.builtin.assert:
+    that:
+      - nftables_cidr_check.rc == 0
+    fail_msg: >-
+      The Workstation connects from {{ (nftables_ssh_client.stdout | trim).split()[0] }},
+      which is not in nftables_ssh_sources ({{ nftables_ssh_sources | join(', ') }}),
+      so the next SSH connection would be dropped.
+      {{ nftables_cidr_check.stderr | default('') }}
+    quiet: true

@@ -1,0 +1,57 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# Source: ansible/roles/nftables.
+#
+# Only the {{ nftables_table }} table is managed here. There is no
+# `flush ruleset`: Docker and k3s keep their own tables, and a reload must not
+# wipe them. Creating the table and then deleting it makes the delete safe on
+# the first load; `nft -f` applies the whole file as one transaction.
+table inet {{ nftables_table }}
+delete table inet {{ nftables_table }}
+{% set ipv4_sources = nftables_ssh_sources | reject('search', ':') | list %}
+{% set ipv6_sources = nftables_ssh_sources | select('search', ':') | list %}
+
+table inet {{ nftables_table }} {
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    # Replies to the Host's own traffic, and the session applying this file.
+    ct state established,related accept
+
+    iif lo accept
+
+    # Packets conntrack cannot place in any connection.
+    ct state invalid drop
+
+    # IPv6 breaks without neighbor discovery and router advertisements, which
+    # conntrack does not track. Packet-too-big keeps path MTU discovery working.
+    icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, packet-too-big } accept
+
+    # Ping stays available for debugging.
+    icmp type echo-request accept
+    icmpv6 type echo-request accept
+
+    # SSH only from nftables_ssh_sources. A family without sources gets no rule.
+{% if ipv4_sources %}
+    ip saddr { {{ ipv4_sources | join(', ') }} } tcp dport {{ nftables_ssh_port }} accept
+{% endif %}
+{% if ipv6_sources %}
+    ip6 saddr { {{ ipv6_sources | join(', ') }} } tcp dport {{ nftables_ssh_port }} accept
+{% endif %}
+
+    # Everything else is dropped by the policy, silently: LAN broadcast noise
+    # would flood the journal. The counter shows the volume in `nft list table`.
+    counter
+  }
+
+  # A packet passes only if every base chain on its hook accepts it, so this
+  # also drops Docker's and k3s's forwarded traffic. Their roles open it.
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    counter
+  }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+  }
+}

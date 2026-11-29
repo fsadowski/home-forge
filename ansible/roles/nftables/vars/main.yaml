@@ -1,0 +1,9 @@
+---
+# nftables.service loads this file at boot and on reload.
+nftables_config_path: /etc/nftables.conf
+
+# The only table this role manages. Docker and k3s add tables of their own,
+# and a reload must leave them alone.
+nftables_table: home_forge
+
+nftables_ssh_port: 22
