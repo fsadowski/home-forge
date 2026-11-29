@@ -19,4 +19,4 @@ A second run with no changes must report `changed=0`. Reach for a module that ma
 
 ## Inventory
 
-Committed inventory holds placeholders only: Host names from the example, `<ssh-user>`-style tokens, and addresses from the RFC 5737 range. Run every check against `inventory/home-forge.example.yaml`. When a change adds a Host or group, update the example in the same change.
+Committed inventory holds placeholders only: Host names from the example, `<service-user>`-style tokens, and addresses from the RFC 5737 range. Run every check against `inventory/home-forge.example.yaml`. When a change adds a Host or group, update the example in the same change.

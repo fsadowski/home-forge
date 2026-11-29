@@ -1,0 +1,30 @@
+---
+- name: Create the SSH login group
+  ansible.builtin.group:
+    name: "{{ sshd_login_group }}"
+    state: present
+
+- name: Add the Service User to the SSH login group
+  ansible.builtin.user:
+    name: "{{ ansible_user }}"
+    groups:
+      - "{{ sshd_login_group }}"
+    append: true
+
+# AllowGroups locks out the Service User if the membership did not take.
+# In check mode the user task changes nothing, so the check would fail on a
+# Host that is not hardened yet; the config is not written then either.
+- name: Assert the Service User is in the SSH login group
+  when: not ansible_check_mode
+  block:
+    - name: Look up the SSH login group
+      ansible.builtin.getent:
+        database: group
+        key: "{{ sshd_login_group }}"
+
+    - name: Assert the Service User is a member
+      ansible.builtin.assert:
+        that:
+          - ansible_user in ansible_facts['getent_group'][sshd_login_group][2].split(',')
+        fail_msg: "{{ ansible_user }} is not in {{ sshd_login_group }}, so AllowGroups would lock it out."
+        quiet: true

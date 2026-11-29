@@ -1,0 +1,49 @@
+---
+# Only members of this group may log in over SSH. The sshd role adds the
+# Service User; the users role adds the Admin User.
+sshd_login_group: ssh-users
+
+# The drop-in sorts before cloud-init's 50-cloud-init.conf and the cloud
+# image's 60-cloudimg-settings.conf. sshd keeps the first value it reads for a
+# keyword, so these settings win.
+sshd_drop_in_path: /etc/ssh/sshd_config.d/00-home-forge.conf
+
+# Each setting is rendered into the drop-in and then checked against `sshd -T`.
+# Keywords are written as sshd_config(5) spells them; `sshd -T` prints them in
+# lowercase, and the check compares case-insensitively.
+sshd_settings:
+  - keyword: PermitRootLogin
+    value: "no"
+    reason: Root never logs in directly; the Service User escalates with sudo.
+  - keyword: PasswordAuthentication
+    value: "no"
+    reason: Passwords can be guessed; keys cannot.
+  - keyword: KbdInteractiveAuthentication
+    value: "no"
+    reason: Closes the PAM prompt route, which would otherwise allow passwords again.
+  - keyword: PubkeyAuthentication
+    value: "yes"
+    reason: Keys are the only way in.
+  - keyword: AuthenticationMethods
+    value: publickey
+    reason: Rejects every other method, even if another file enables one.
+  - keyword: MaxAuthTries
+    value: "3"
+    reason: >-
+      Cuts a brute-force run short. Each key the client offers counts, so set
+      IdentitiesOnly and IdentityFile per Host on the Workstation.
+  - keyword: LoginGraceTime
+    value: "30"
+    reason: Unauthenticated connections are dropped after 30 seconds instead of 120.
+  - keyword: X11Forwarding
+    value: "no"
+    reason: Hosts are headless; nothing needs a forwarded display.
+  - keyword: AllowAgentForwarding
+    value: "no"
+    reason: A forwarded agent lets root on the Host use the Workstation's keys.
+  - keyword: AllowGroups
+    value: "{{ sshd_login_group }}"
+    reason: An account outside the group cannot log in, even with a valid key.
+  - keyword: LogLevel
+    value: VERBOSE
+    reason: Logs the fingerprint of the key used, so a login shows which account's key it was.

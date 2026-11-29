@@ -1,0 +1,31 @@
+---
+# Disabling passwords locks out a Service User without a key. The session that
+# applies the change survives the reload, so the lockout would only show on the
+# next run. Fail before anything changes instead.
+- name: Assert the Service User is set in the inventory
+  ansible.builtin.assert:
+    that:
+      - ansible_user is defined
+      - ansible_user != 'root'
+    fail_msg: Set ansible_user to the Service User in the inventory.
+    quiet: true
+
+- name: Look up the Service User
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ ansible_user }}"
+
+- name: Read the Service User's authorized keys
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['getent_passwd'][ansible_user][4] }}/.ssh/authorized_keys"
+  register: sshd_service_user_keys
+
+- name: Assert the Service User has an authorized key
+  ansible.builtin.assert:
+    that:
+      - sshd_service_user_keys.stat.exists
+      - sshd_service_user_keys.stat.size > 0
+    fail_msg: >-
+      {{ ansible_user }} has no authorized keys, so key-only login would lock it out.
+      Finish Bootstrap first: see docs/runbooks/bootstrap-physical-host.md.
+    quiet: true

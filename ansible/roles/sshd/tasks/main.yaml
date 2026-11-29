@@ -1,0 +1,12 @@
+---
+- name: Check that the Service User can log in with a key
+  ansible.builtin.import_tasks: preflight.yaml
+
+- name: Allow the Service User to log in
+  ansible.builtin.import_tasks: login-group.yaml
+
+- name: Configure sshd
+  ansible.builtin.import_tasks: config.yaml
+
+- name: Verify the effective sshd configuration
+  ansible.builtin.import_tasks: verify.yaml

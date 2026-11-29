@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+# Source: ansible/roles/sshd. Change the settings in vars/main.yaml.
+#
+# Deliberately not set here:
+# - KexAlgorithms, Ciphers, MACs: OpenSSH 10.x defaults prefer post-quantum key
+#   exchange, and pinned lists go stale. See https://www.openssh.org/releasenotes.html
+# - Port, ListenAddress: sshd is socket-activated on Ubuntu. Changing either
+#   needs `systemctl daemon-reload` and `systemctl restart ssh.socket`;
+#   restarting ssh.service alone has no effect (LP #2069041).
+# - AllowTcpForwarding: left at the default, so tunnels work for debugging.
+{% for setting in sshd_settings %}
+
+# {{ setting.reason }}
+{{ setting.keyword }} {{ setting.value }}
+{% endfor %}

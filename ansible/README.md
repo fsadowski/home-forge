@@ -2,7 +2,7 @@
 
 Host Configuration: configures the operating system of existing Hosts. Terms are defined in [`GLOSSARY-MAP.md`](../GLOSSARY-MAP.md).
 
-Ansible takes over once a Host is reachable over SSH. VM Hosts are created by Provisioning (`opentofu/`), and Physical Hosts are set up by hand until then. The Hypervisors and the Workstation are not Hosts, so Ansible does not configure them.
+Ansible takes over after Bootstrap, once a Host is reachable over SSH as the Service User. VM Hosts are created and bootstrapped by Provisioning (`opentofu/`), and Physical Hosts are bootstrapped by hand, as [Bootstrap a Physical Host](docs/runbooks/bootstrap-physical-host.md) describes. The Hypervisors and the Workstation are not Hosts, so Ansible does not configure them.
 
 Hosts run Ubuntu 26.04 LTS. The `common` role stops on any other release.
 
@@ -15,6 +15,7 @@ Hosts run Ubuntu 26.04 LTS. The `common` role stops on any other release.
 | `inventory/group_vars/all.yaml`     | Variables for every Host                                       |
 | `playbooks/`                        | Playbooks, one per purpose                                     |
 | `roles/`                            | Roles used by the playbooks                                    |
+| `docs/runbooks/`                    | Procedures for Host Configuration that are repeated by hand    |
 
 ## Inventory
 
@@ -33,9 +34,9 @@ Only `*.example.yaml` inventories are committed, with placeholder values only. W
 
 ## Playbooks
 
-| Playbook      | Hosts | What it does                         |
-| ------------- | ----- | ------------------------------------ |
-| `common.yaml` | `all` | Applies the [`common`](#common) role |
+| Playbook      | Hosts | What it does                                              |
+| ------------- | ----- | --------------------------------------------------------- |
+| `common.yaml` | `all` | Applies the [`common`](#common) and [`sshd`](#sshd) roles |
 
 ## Roles
 
@@ -47,6 +48,23 @@ The baseline every Host gets. It checks that the Host runs Ubuntu 26.04 LTS, the
 - One list per OS family, keyed by the `ansible_facts['os_family']` fact, for example `Debian`. A Host whose OS family has no list gets only the common packages.
 
 To add a package, add it to the matching list.
+
+### sshd
+
+Hardens the SSH daemon. It writes one drop-in, `/etc/ssh/sshd_config.d/00-home-forge.conf`, from the settings in `roles/sshd/vars/main.yaml`, where each setting carries its reason. In short: key login only, no root login, no agent or X11 forwarding, and only members of the `ssh-users` group may log in.
+
+- **Before it changes anything,** it checks that the Service User, `ansible_user`, has an authorized key, and adds it to `ssh-users`. A Host that has not finished Bootstrap fails here instead of being locked out.
+- **The drop-in wins** over cloud-init's `50-cloud-init.conf` and the cloud image's `60-cloudimg-settings.conf`, because sshd keeps the first value it reads and `00-` sorts first.
+- **Each write is checked twice:** `sshd -t` validates the file before it is put in place, and `sshd -T` then confirms every setting is the one sshd uses. The second check is skipped in check mode.
+- **sshd is reloaded, not restarted,** so open sessions stay up.
+
+Crypto algorithms, the port, and TCP forwarding are left at their defaults on purpose; the template explains why.
+
+Whoever holds the Service User's private key is root on every Host. Keep it only on the Workstation, with a passphrase or on a hardware key.
+
+#### Locked out
+
+If a change leaves a Host unreachable over SSH, log in at its console: the Proxmox console for a VM Host, or a keyboard and screen for a Physical Host. Remove `/etc/ssh/sshd_config.d/00-home-forge.conf`, run `sudo systemctl reload ssh`, and fix the cause in the repository before running the playbook again.
 
 ## Usage
 
