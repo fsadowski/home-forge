@@ -1,0 +1,24 @@
+---
+# In check mode a new account is not created, so fall back to the default home
+# and group for the preview.
+- name: Ensure the Admin User's .ssh directory exists
+  vars:
+    admin_user_entry: "{{ ansible_facts['getent_passwd'].get(admin_user_name) }}"
+  ansible.builtin.file:
+    path: "{{ admin_user_entry[4] if admin_user_entry else '/home/' ~ admin_user_name }}/.ssh"
+    state: directory
+    owner: "{{ admin_user_name }}"
+    group: "{{ admin_user_entry[2] if admin_user_entry else admin_user_name }}"
+    mode: "0700"
+
+# The whole file is written, so a key removed from the inventory is removed
+# from the Host.
+- name: Write the Admin User's authorized keys
+  vars:
+    admin_user_entry: "{{ ansible_facts['getent_passwd'].get(admin_user_name) }}"
+  ansible.builtin.copy:
+    content: "{{ admin_user_public_keys | join('\n') }}\n"
+    dest: "{{ admin_user_entry[4] if admin_user_entry else '/home/' ~ admin_user_name }}/.ssh/authorized_keys"
+    owner: "{{ admin_user_name }}"
+    group: "{{ admin_user_entry[2] if admin_user_entry else admin_user_name }}"
+    mode: "0600"

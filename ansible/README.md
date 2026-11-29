@@ -34,9 +34,9 @@ Only `*.example.yaml` inventories are committed, with placeholder values only. W
 
 ## Playbooks
 
-| Playbook      | Hosts | What it does                                              |
-| ------------- | ----- | --------------------------------------------------------- |
-| `common.yaml` | `all` | Applies the [`common`](#common) and [`sshd`](#sshd) roles |
+| Playbook      | Hosts | What it does                                                                            |
+| ------------- | ----- | --------------------------------------------------------------------------------------- |
+| `common.yaml` | `all` | Applies the [`common`](#common), [`sshd`](#sshd), and [`admin_user`](#admin_user) roles |
 
 ## Roles
 
@@ -65,6 +65,23 @@ Whoever holds the Service User's private key is root on every Host. Keep it only
 #### Locked out
 
 If a change leaves a Host unreachable over SSH, log in at its console: the Proxmox console for a VM Host, or a keyboard and screen for a Physical Host. Remove `/etc/ssh/sshd_config.d/00-home-forge.conf`, run `sudo systemctl reload ssh`, and fix the cause in the repository before running the playbook again.
+
+### admin_user
+
+Manages the Admin User, the owner's personal account. It runs after `sshd`, which creates the `ssh-users` group.
+
+Its name and keys are personal, so they are set in the gitignored inventory, as `inventory/home-forge.example.yaml` shows:
+
+| Variable                   | Required | Meaning                                                |
+| -------------------------- | -------- | ------------------------------------------------------ |
+| `admin_user_name`          | yes      | The account name                                       |
+| `admin_user_public_keys`   | yes      | Every key that may log in; any other key is removed    |
+| `admin_user_password_hash` | no       | A password hash, used only when the account is created |
+
+- **Groups:** the account is added to `ssh-users`, so it may log in, and to `sudo`, which gives sudo with a password. It is never removed from another group.
+- **Keys:** `~/.ssh/authorized_keys` is written in full from `admin_user_public_keys`.
+- **Left alone on an existing account:** the password, the shell, and the home directory.
+- **A new account** gets `/bin/bash`, and a password only if `admin_user_password_hash` is set. Without one it cannot use sudo until a password is set.
 
 ## Usage
 

@@ -1,0 +1,9 @@
+---
+- name: Check the Admin User's inventory variables
+  ansible.builtin.import_tasks: preflight.yaml
+
+- name: Manage the Admin User's account
+  ansible.builtin.import_tasks: account.yaml
+
+- name: Manage the Admin User's authorized keys
+  ansible.builtin.import_tasks: authorized-keys.yaml

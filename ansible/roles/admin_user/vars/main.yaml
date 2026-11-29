@@ -1,0 +1,9 @@
+---
+# ssh-users is created by the sshd role, which runs first. sudo is Ubuntu's
+# group for sudo with a password, so no sudoers file is needed.
+admin_user_groups:
+  - ssh-users
+  - sudo
+
+# Only used when the account is created. An existing account keeps its shell.
+admin_user_shell: /bin/bash

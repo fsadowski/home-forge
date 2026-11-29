@@ -1,0 +1,15 @@
+---
+# The name and keys are personal, so they live in the gitignored inventory.
+- name: Assert the Admin User is set in the inventory
+  ansible.builtin.assert:
+    that:
+      - admin_user_name is defined
+      - admin_user_name not in ['root', ansible_user]
+      - admin_user_public_keys is defined
+      - admin_user_public_keys is not string
+      - admin_user_public_keys | length > 0
+    fail_msg: >-
+      Set admin_user_name and admin_user_public_keys in the inventory, as
+      inventory/home-forge.example.yaml shows. The Admin User is neither root
+      nor the Service User.
+    quiet: true
