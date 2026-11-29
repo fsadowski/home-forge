@@ -2,7 +2,7 @@
 
 ## Contexts
 
-Planned contexts. Each one gets its own glossary, linked from here, when its directory is created:
+Planned contexts. Each one gets its own glossary, linked from here, when its first context-specific term is resolved:
 
 - Provisioning (`opentofu/`): creates and destroys infrastructure
 - Host Configuration (`ansible/`): configures the operating system of existing Hosts
@@ -12,7 +12,7 @@ Planned contexts. Each one gets its own glossary, linked from here, when its dir
 ## Relationships
 
 - **Provisioning → Host Configuration**: Provisioning creates VM Hosts on a Hypervisor; Host Configuration configures them once they are reachable.
-- **Physical Hosts**: set up by hand until they are reachable; Host Configuration takes over from there.
+- **Physical Hosts**: Bootstrapped by hand; Host Configuration takes over from there.
 - **Host Configuration → Cluster Workloads**: Host Configuration installs k3s on the Cluster Nodes; Cluster Workloads run on top of it.
 - **Host Configuration → Containerized Services**: Host Configuration prepares the Docker Host; Containerized Services define what runs on it.
 
@@ -39,6 +39,20 @@ _Avoid_: Proxmox node, PVE host
 **Workstation**:
 The machine the owner runs this repository's tools from. It is not a Host: Ansible does not configure it.
 _Avoid_: laptop, dev machine, control node
+
+### Accounts
+
+**Bootstrap**:
+The one-time setup that makes a Host reachable over SSH as the Service User. Host Configuration takes over after it. A Physical Host is bootstrapped by hand, and a VM Host by Provisioning.
+_Avoid_: initial setup, provisioning (for Physical Hosts), day-0
+
+**Service User**:
+The account Ansible connects as on every Host. It logs in with a key only and has passwordless sudo. It is not the account a container or a systemd unit runs as.
+_Avoid_: Ansible user, svc account, deploy user
+
+**Admin User**:
+The owner's personal account on every Host, used for interactive work. It logs in with a key and needs a password for sudo.
+_Avoid_: personal user, owner account, my user
 
 ### Host Types
 

@@ -1,0 +1,27 @@
+---
+# `sshd -T` prints the settings sshd would use after reading every file, so a
+# drop-in that overrides ours shows up here. It reads the files, not the
+# running daemon, so it does not wait for the reload. Skipped in check mode,
+# where the drop-in has not been written.
+- name: Verify the effective sshd configuration
+  when: not ansible_check_mode
+  block:
+    - name: Read the effective sshd configuration
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_effective
+      changed_when: false
+
+    - name: Assert every managed setting is in effect
+      vars:
+        sshd_effective_line: >-
+          {{ sshd_effective.stdout_lines | select('match', (item.keyword | lower) ~ ' ') | first | default('unset') }}
+      ansible.builtin.assert:
+        that:
+          - sshd_effective_line | lower == ((item.keyword ~ ' ' ~ item.value) | lower)
+        fail_msg: >-
+          sshd uses '{{ sshd_effective_line }}', not '{{ item.keyword }} {{ item.value }}'.
+          Another file in /etc/ssh/sshd_config.d/ sets it first.
+        quiet: true
+      loop: "{{ sshd_settings }}"
+      loop_control:
+        label: "{{ item.keyword }}"

@@ -1,0 +1,25 @@
+---
+- name: Look up the Admin User
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ admin_user_name }}"
+    fail_key: false
+
+# An existing account keeps its shell, home, and password. The password hash is
+# optional and only used when the account is created; without it, the account
+# has no password and cannot use sudo until one is set.
+- name: Ensure the Admin User exists, with its groups
+  ansible.builtin.user:
+    name: "{{ admin_user_name }}"
+    groups: "{{ admin_user_groups }}"
+    append: true
+    create_home: true
+    shell: "{{ omit if ansible_facts['getent_passwd'].get(admin_user_name) else admin_user_shell }}"
+    password: "{{ admin_user_password_hash | default(omit) }}"
+    update_password: on_create
+
+- name: Look up the Admin User's home and group
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ admin_user_name }}"
+    fail_key: false

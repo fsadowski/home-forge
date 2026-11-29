@@ -3,13 +3,22 @@
 # The copy is gitignored because it holds homelab addresses.
 # Hosts are grouped twice: by Host Type and by Environment.
 all:
+  vars:
+    # The Admin User: the owner's personal account on every Host.
+    admin_user_name: <admin-user>
+    # The complete list: keys not listed here are removed from the Host.
+    admin_user_public_keys:
+      - <admin-public-key>
+    # Optional, only used when the account is created. Generate it with
+    # `mkpasswd --method=yescrypt`; never put the plaintext password here.
+    # admin_user_password_hash: <password-hash>
   children:
     docker_hosts:
       hosts:
         srv-prd-dkr-01:
           ansible_host: 192.0.2.10 # Placeholder from the RFC 5737 documentation range
           ansible_port: 22
-          ansible_user: <ssh-user>
+          ansible_user: <service-user>
     prd:
       hosts:
         srv-prd-dkr-01:

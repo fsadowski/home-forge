@@ -1,0 +1,12 @@
+---
+# Validating the drop-in on its own catches unknown keywords and bad values
+# before the file is in place. The verify tasks check the combined result.
+- name: Write the sshd drop-in
+  ansible.builtin.template:
+    src: home-forge.conf.j2
+    dest: "{{ sshd_drop_in_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload sshd
