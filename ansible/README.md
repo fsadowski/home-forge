@@ -4,6 +4,8 @@ Host Configuration: configures the operating system of existing Hosts. Terms are
 
 Ansible takes over once a Host is reachable over SSH. VM Hosts are created by Provisioning (`opentofu/`), and Physical Hosts are set up by hand until then. The Hypervisors and the Workstation are not Hosts, so Ansible does not configure them.
 
+Hosts run Ubuntu 26.04 LTS. The `common` role stops on any other release.
+
 ## Layout
 
 | Path                                | Purpose                                                        |
@@ -39,7 +41,7 @@ Only `*.example.yaml` inventories are committed, with placeholder values only. W
 
 ### common
 
-The baseline every Host gets. It installs the packages listed in `roles/common/vars/main.yaml`:
+The baseline every Host gets. It checks that the Host runs Ubuntu 26.04 LTS, then installs the packages listed in `roles/common/vars/main.yaml`:
 
 - `common`: installed on every Host
 - One list per OS family, keyed by the `ansible_facts['os_family']` fact, for example `Debian`. A Host whose OS family has no list gets only the common packages.

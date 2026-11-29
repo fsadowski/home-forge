@@ -1,0 +1,12 @@
+---
+# Every role is written for one release. Stop before touching a Host that runs
+# anything else, rather than half-configuring it.
+- name: Assert the Host runs a supported operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == 'Ubuntu'
+      - ansible_facts['distribution_version'] == '26.04'
+    fail_msg: >-
+      Hosts must run Ubuntu 26.04 LTS, but this one runs
+      {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}.
+    quiet: true
