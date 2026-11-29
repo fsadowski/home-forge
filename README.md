@@ -23,6 +23,15 @@ The planned layout. Each directory is created with the first code that belongs i
 | `kubernetes/` | Kubernetes manifests and cluster configuration |
 | `docs/`       | Docs that span contexts                        |
 
+## Prerequisites
+
+The tools run from the Workstation, and their versions are pinned in [`mise.toml`](mise.toml):
+
+1. Install [mise](https://mise.jdx.dev/getting-started.html).
+2. From the repository root, run `mise trust`, then `mise install`.
+
+Docker is not managed by mise. Install it with the operating system's package manager. The reasoning is in [0002. Pin Workstation tools with mise](docs/adr/0002-pin-workstation-tools-with-mise.md).
+
 ## Documentation
 
 - [Architecture Decision Records](docs/adr/README.md): how decisions are recorded, and an index of every ADR

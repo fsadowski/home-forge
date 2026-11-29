@@ -47,6 +47,8 @@ Use placeholders and committed `*.example` files for values that must stay priva
 
 Run the checks relevant to the files you changed and report the results. If a tool is not installed or a check could not be run, say so.
 
+The tools are pinned in [`mise.toml`](mise.toml) and installed with `mise install`. A tool is pinned there, at an exact version, in the pull request that first uses it.
+
 | Tool       | Checks                                                                 |
 | ---------- | ---------------------------------------------------------------------- |
 | OpenTofu   | `tofu fmt -check -recursive`, `tofu validate`                          |
