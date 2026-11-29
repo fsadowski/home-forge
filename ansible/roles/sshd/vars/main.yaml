@@ -1,6 +1,6 @@
 ---
 # Only members of this group may log in over SSH. The sshd role adds the
-# Service User; the users role adds the Admin User.
+# Service User; the admin_user role adds the Admin User.
 sshd_login_group: ssh-users
 
 # The drop-in sorts before cloud-init's 50-cloud-init.conf and the cloud
