@@ -1,0 +1,47 @@
+---
+# A valid file is not proof it was loaded. Run the reload now, rather than at
+# the end of the play, so the checks below see the new ruleset.
+- name: Reload nftables before verifying
+  ansible.builtin.meta: flush_handlers
+
+# Skipped in check mode, where nothing has been written or loaded.
+- name: Verify the loaded ruleset
+  when: not ansible_check_mode
+  block:
+    - name: Read the loaded table
+      ansible.builtin.command: /usr/sbin/nft --json list table inet {{ nftables_table }}
+      register: nftables_loaded
+      changed_when: false
+      failed_when: false
+
+    - name: Assert the table is loaded
+      ansible.builtin.assert:
+        that:
+          - nftables_loaded.rc == 0
+        fail_msg: "The {{ nftables_table }} table is not loaded: {{ nftables_loaded.stderr }}"
+        quiet: true
+
+    - name: Assert the input chain drops by default
+      vars:
+        nftables_input_chain: >-
+          {{ (nftables_loaded.stdout | from_json)['nftables']
+             | selectattr('chain', 'defined') | map(attribute='chain')
+             | selectattr('hook', 'defined') | selectattr('hook', 'equalto', 'input')
+             | first | default({}) }}
+      ansible.builtin.assert:
+        that:
+          - nftables_input_chain['policy'] | default('') == 'drop'
+        fail_msg: The input chain of the {{ nftables_table }} table does not have a drop policy.
+        quiet: true
+
+    - name: Read the state of the services
+      ansible.builtin.service_facts:
+
+    - name: Assert nftables starts at boot
+      vars:
+        nftables_unit_status: "{{ ansible_facts['services']['nftables.service']['status'] | default('missing') }}"
+      ansible.builtin.assert:
+        that:
+          - nftables_unit_status == 'enabled'
+        fail_msg: nftables.service is '{{ nftables_unit_status }}', so the ruleset would not load at boot.
+        quiet: true

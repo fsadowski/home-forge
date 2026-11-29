@@ -12,6 +12,11 @@ all:
     # Optional, only used when the account is created. Generate it with
     # `mkpasswd --method=yescrypt`; never put the plaintext password here.
     # admin_user_password_hash: <password-hash>
+    # The networks that may reach SSH, IPv4 and IPv6 in one list. The
+    # Workstation's own address must be in one of them, or the run stops.
+    nftables_ssh_sources:
+      - 192.0.2.0/24 # Placeholder from the RFC 5737 documentation range
+      - 2001:db8::/64 # Placeholder from the RFC 3849 documentation range
   children:
     docker_hosts:
       hosts:

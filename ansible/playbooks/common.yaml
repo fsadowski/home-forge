@@ -7,3 +7,4 @@
     - common
     - sshd
     - admin_user
+    - nftables

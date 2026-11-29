@@ -1,0 +1,12 @@
+---
+- name: Check that the Workstation stays allowed in
+  ansible.builtin.import_tasks: preflight.yaml
+
+- name: Install nftables and remove ufw
+  ansible.builtin.import_tasks: packages.yaml
+
+- name: Configure nftables
+  ansible.builtin.import_tasks: config.yaml
+
+- name: Verify the loaded ruleset
+  ansible.builtin.import_tasks: verify.yaml

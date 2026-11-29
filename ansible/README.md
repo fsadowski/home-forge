@@ -34,9 +34,9 @@ Only `*.example.yaml` inventories are committed, with placeholder values only. W
 
 ## Playbooks
 
-| Playbook      | Hosts | What it does                                                                            |
-| ------------- | ----- | --------------------------------------------------------------------------------------- |
-| `common.yaml` | `all` | Applies the [`common`](#common), [`sshd`](#sshd), and [`admin_user`](#admin_user) roles |
+| Playbook      | Hosts | What it does                                                                                                     |
+| ------------- | ----- | ---------------------------------------------------------------------------------------------------------------- |
+| `common.yaml` | `all` | Applies the [`common`](#common), [`sshd`](#sshd), [`admin_user`](#admin_user), and [`nftables`](#nftables) roles |
 
 ## Roles
 
@@ -82,6 +82,29 @@ Its name and keys are personal, so they are set in the gitignored inventory, as 
 - **Keys:** `~/.ssh/authorized_keys` is written in full from `admin_user_public_keys`.
 - **Left alone on an existing account:** the password, the shell, and the home directory.
 - **A new account** gets `/bin/bash`, and a password only if `admin_user_password_hash` is set. Without one it cannot use sudo until a password is set.
+
+### nftables
+
+The inbound firewall. It writes `/etc/nftables.conf` from `roles/nftables/templates/nftables.conf.j2` and loads it with `nftables.service`. It runs last, so SSH access is complete before the firewall tightens. Why plain nftables, and why a table of its own, is in [ADR 0001](docs/adr/0001-manage-the-firewall-with-plain-nftables.md).
+
+- **Inbound is dropped by default.** Allowed: replies to the Host's own traffic, loopback, the ICMPv6 that IPv6 needs, ping, and SSH from `nftables_ssh_sources`. Drops are silent, with a counter.
+- **Outbound is allowed. Forwarding is dropped,** which also drops Docker's and k3s's forwarded traffic: the roles that install them must add their own forward rules.
+- **Only the `inet home_forge` table is managed.** The file never flushes the whole ruleset, so the tables Docker and k3s create survive a reload.
+- **Before it changes anything,** it checks that the Workstation's address, as the Host sees it, is in `nftables_ssh_sources`. A wrong list fails the run instead of locking you out.
+- **ufw is removed,** so there is one owner of the firewall rules.
+- **Each write is checked twice:** `nft -c` validates the file before it is put in place, and after the reload the role checks that the table is loaded with a drop policy on input and that `nftables.service` starts at boot. The second check is skipped in check mode.
+
+| Variable               | Required | Meaning                                                       |
+| ---------------------- | -------- | ------------------------------------------------------------- |
+| `nftables_ssh_sources` | yes      | The CIDRs that may reach SSH, IPv4 and IPv6 in one list       |
+
+It is set in the gitignored inventory, as `inventory/home-forge.example.yaml` shows. A family with no entries gets no SSH rule, so SSH over that family is dropped.
+
+Never stop or restart `nftables.service`: its `ExecStop` runs `nft flush ruleset`, which also wipes Docker's and k3s's tables. A reload is safe. To see every table, run `sudo nft list ruleset`.
+
+#### Firewalled out
+
+If a Host drops your SSH connection, log in at its console. Run `sudo nft delete table inet home_forge`, which removes only this role's table, and fix the cause in the repository before running the playbook again.
 
 ## Usage
 
