@@ -1,0 +1,3 @@
+---
+- name: Assert a supported operating system
+  ansible.builtin.import_tasks: os.yaml

@@ -49,4 +49,4 @@ Makes a new Physical Host reachable over SSH as the Service User, so Host Config
 
 7. Add the Host to the local inventory, `ansible/inventory/home-forge.yaml`, in its Host Type group and its Environment group.
 
-The installer's account can be removed once the `common` playbook has run successfully.
+The installer's account can be removed once `site.yaml` has run successfully.

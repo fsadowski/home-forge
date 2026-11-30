@@ -1,0 +1,20 @@
+---
+# The configuration every Host gets, whatever its Host Type. Run it through
+# site.yaml, not on its own.
+- name: Baseline
+  hosts: all
+  become: true
+
+  # Each role is tagged with its name, so `--tags sshd` runs one role.
+  # preflight is tagged always, so the OS check runs with any tag.
+  roles:
+    - role: preflight
+      tags: always
+    - role: packages
+      tags: packages
+    - role: sshd
+      tags: sshd
+    - role: admin_user
+      tags: admin_user
+    - role: nftables
+      tags: nftables

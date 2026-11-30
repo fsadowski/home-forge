@@ -4,7 +4,7 @@ Host Configuration: configures the operating system of existing Hosts. Terms are
 
 Ansible takes over after Bootstrap, once a Host is reachable over SSH as the Service User. VM Hosts are created and bootstrapped by Provisioning (`opentofu/`), and Physical Hosts are bootstrapped by hand, as [Bootstrap a Physical Host](docs/runbooks/bootstrap-physical-host.md) describes. The Hypervisors and the Workstation are not Hosts, so Ansible does not configure them.
 
-Hosts run Ubuntu 26.04 LTS. The `common` role stops on any other release.
+Hosts run Ubuntu 26.04 LTS. The `preflight` role stops on any other release.
 
 ## Layout
 
@@ -34,20 +34,29 @@ Only `*.example.yaml` inventories are committed, with placeholder values only. W
 
 ## Playbooks
 
-| Playbook      | Hosts | What it does                                                                                                     |
-| ------------- | ----- | ---------------------------------------------------------------------------------------------------------------- |
-| `common.yaml` | `all` | Applies the [`common`](#common), [`sshd`](#sshd), [`admin_user`](#admin_user), and [`nftables`](#nftables) roles |
+`site.yaml` is the only playbook you run. Every run converges the whole Host, so drift anywhere is caught; narrow a run with `--limit` and `--tags`, as [Run a playbook](#run-a-playbook) shows.
+
+| Playbook        | Hosts | What it does                                                                                                                                                  |
+| --------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site.yaml`     | `all` | Imports `baseline.yaml`, then one playbook per Host Type as those are added                                                                                   |
+| `baseline.yaml` | `all` | The Baseline: applies the [`preflight`](#preflight), [`packages`](#packages), [`sshd`](#sshd), [`admin_user`](#admin_user), and [`nftables`](#nftables) roles |
+
+Each role is tagged with its own name. `preflight` is tagged `always`, so the OS check runs whatever tags are chosen.
 
 ## Roles
 
-### common
+### preflight
 
-The baseline every Host gets. It checks that the Host runs Ubuntu 26.04 LTS, then installs the packages listed in `roles/common/vars/main.yaml`:
+Checks that the Host runs Ubuntu 26.04 LTS, and stops the run before anything changes if it does not. It runs first, and with every tag.
+
+### packages
+
+Installs the packages the Baseline needs that no other role installs. A package a role depends on is installed by that role instead. The lists are in `roles/packages/vars/main.yaml`, each package with its reason:
 
 - `common`: installed on every Host
 - One list per OS family, keyed by the `ansible_facts['os_family']` fact, for example `Debian`. A Host whose OS family has no list gets only the common packages.
 
-To add a package, add it to the matching list.
+To add a package, add it to the matching list. A package removed from a list stays installed on the Hosts that have it.
 
 ### sshd
 
@@ -127,20 +136,24 @@ The file exists only on the Workstation. Keep a backup of it somewhere private, 
 Preview a change with check mode first, and add `--diff` to see what would change:
 
 ```sh
-ansible-playbook -i inventory/home-forge.yaml playbooks/common.yaml --check --diff
+ansible-playbook -i inventory/home-forge.yaml playbooks/site.yaml --check --diff
 ```
 
 Apply it once the preview looks right:
 
 ```sh
-ansible-playbook -i inventory/home-forge.yaml playbooks/common.yaml
+ansible-playbook -i inventory/home-forge.yaml playbooks/site.yaml
 ```
 
-To limit a run to one Host or group, add `--limit`, for example `--limit srv-prd-dkr-01`.
+To narrow a run, add `--limit` for a Host or group, `--tags` for roles, or both:
+
+```sh
+ansible-playbook -i inventory/home-forge.yaml playbooks/site.yaml --limit srv-prd-dkr-01 --tags sshd
+```
 
 ## Validation
 
 ```sh
 ansible-lint
-ansible-playbook -i inventory/home-forge.example.yaml --syntax-check playbooks/common.yaml
+ansible-playbook -i inventory/home-forge.example.yaml --syntax-check playbooks/site.yaml
 ```
