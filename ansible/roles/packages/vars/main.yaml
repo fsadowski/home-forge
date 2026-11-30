@@ -1,0 +1,10 @@
+---
+# Packages the Baseline needs that no other role installs. A package that a
+# role depends on is installed by that role instead, so it leaves with the role.
+# Give each package its reason.
+packages_required:
+  # Installed on every Host. Add an OS family key, such as Debian, for
+  # packages that only one family needs.
+  common:
+    # An interactive tool for the Admin User.
+    - git

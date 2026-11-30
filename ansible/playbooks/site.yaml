@@ -1,0 +1,6 @@
+---
+# The only entry point: every run converges the whole Host. Narrow a run with
+# --limit and --tags. Each Host Type gets a playbook of its own, imported
+# after the Baseline, with its first role.
+- name: Baseline
+  ansible.builtin.import_playbook: baseline.yaml

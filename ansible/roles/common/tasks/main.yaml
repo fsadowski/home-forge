@@ -1,6 +1,0 @@
----
-- name: Assert a supported operating system
-  ansible.builtin.import_tasks: assert.yaml
-
-- name: Install required packages
-  ansible.builtin.import_tasks: packages.yaml

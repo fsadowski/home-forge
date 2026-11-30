@@ -39,3 +39,7 @@ Docker is not managed by mise. Install it with the operating system's package ma
 - [Host naming convention](docs/host-naming.md): how Hosts, Hypervisors, and the Workstation are named
 - [Glossary map](GLOSSARY-MAP.md): the domain terms used across the repository
 - [AGENTS.md](AGENTS.md): working agreements and engineering standards for contributors, human or AI
+
+## License
+
+[MIT](LICENSE)

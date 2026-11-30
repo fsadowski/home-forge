@@ -4,7 +4,7 @@ Host Configuration: configures the operating system of existing Hosts. Terms are
 
 Ansible takes over after Bootstrap, once a Host is reachable over SSH as the Service User. VM Hosts are created and bootstrapped by Provisioning (`opentofu/`), and Physical Hosts are bootstrapped by hand, as [Bootstrap a Physical Host](docs/runbooks/bootstrap-physical-host.md) describes. The Hypervisors and the Workstation are not Hosts, so Ansible does not configure them.
 
-Hosts run Ubuntu 26.04 LTS. The `common` role stops on any other release.
+Hosts run Ubuntu 26.04 LTS. The `preflight` role stops on any other release.
 
 ## Layout
 
@@ -24,9 +24,9 @@ Every Host is in two groups: one for its Host Type and one for its Environment.
 | Group          | Hosts            |
 | -------------- | ---------------- |
 | `docker_hosts` | Docker Hosts     |
-| `prd`          | Production Hosts |
+| `production`   | Production Hosts |
 
-A new group is added with the first Host that needs it. Host names follow the [Host naming convention](../docs/host-naming.md).
+A new group is added with the first Host that needs it. Group names spell out the Host Type or Environment in full, such as `cluster_nodes` or `test`. The short codes, such as `prd`, belong to Host names, which follow the [Host naming convention](../docs/host-naming.md).
 
 Only `*.example.yaml` inventories are committed, with placeholder values only. When a Host or group is added, update the example in the same change. Addresses come from the [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737) documentation range, such as `192.0.2.10`.
 
@@ -34,20 +34,29 @@ Only `*.example.yaml` inventories are committed, with placeholder values only. W
 
 ## Playbooks
 
-| Playbook      | Hosts | What it does                                                                                                     |
-| ------------- | ----- | ---------------------------------------------------------------------------------------------------------------- |
-| `common.yaml` | `all` | Applies the [`common`](#common), [`sshd`](#sshd), [`admin_user`](#admin_user), and [`nftables`](#nftables) roles |
+`site.yaml` is the only playbook you run. Every run converges the whole Host, so drift anywhere is caught; narrow a run with `--limit` and `--tags`, as [Run a playbook](#run-a-playbook) shows.
+
+| Playbook        | Hosts | What it does                                                                                                                                                  |
+| --------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site.yaml`     | `all` | Imports `baseline.yaml`, then one playbook per Host Type as those are added                                                                                   |
+| `baseline.yaml` | `all` | The Baseline: applies the [`preflight`](#preflight), [`packages`](#packages), [`sshd`](#sshd), [`admin_user`](#admin_user), and [`nftables`](#nftables) roles |
+
+Each role is tagged with its own name. `preflight` is tagged `always`, so the OS check runs whatever tags are chosen.
 
 ## Roles
 
-### common
+### preflight
 
-The baseline every Host gets. It checks that the Host runs Ubuntu 26.04 LTS, then installs the packages listed in `roles/common/vars/main.yaml`:
+Checks that the Host runs Ubuntu 26.04 LTS, and stops the run before anything changes if it does not. It runs first, and with every tag.
+
+### packages
+
+Installs the packages the Baseline needs that no other role installs. A package a role depends on is installed by that role instead. The lists are in `roles/packages/vars/main.yaml`, each package with its reason:
 
 - `common`: installed on every Host
 - One list per OS family, keyed by the `ansible_facts['os_family']` fact, for example `Debian`. A Host whose OS family has no list gets only the common packages.
 
-To add a package, add it to the matching list.
+To add a package, add it to the matching list. A package removed from a list stays installed on the Hosts that have it.
 
 ### sshd
 
@@ -127,20 +136,24 @@ The file exists only on the Workstation. Keep a backup of it somewhere private, 
 Preview a change with check mode first, and add `--diff` to see what would change:
 
 ```sh
-ansible-playbook -i inventory/home-forge.yaml playbooks/common.yaml --check --diff
+ansible-playbook -i inventory/home-forge.yaml playbooks/site.yaml --check --diff
 ```
 
 Apply it once the preview looks right:
 
 ```sh
-ansible-playbook -i inventory/home-forge.yaml playbooks/common.yaml
+ansible-playbook -i inventory/home-forge.yaml playbooks/site.yaml
 ```
 
-To limit a run to one Host or group, add `--limit`, for example `--limit srv-prd-dkr-01`.
+To narrow a run, add `--limit` for a Host or group, `--tags` for roles, or both:
+
+```sh
+ansible-playbook -i inventory/home-forge.yaml playbooks/site.yaml --limit srv-prd-dkr-01 --tags sshd
+```
 
 ## Validation
 
 ```sh
 ansible-lint
-ansible-playbook -i inventory/home-forge.example.yaml --syntax-check playbooks/common.yaml
+ansible-playbook -i inventory/home-forge.example.yaml --syntax-check playbooks/site.yaml
 ```
