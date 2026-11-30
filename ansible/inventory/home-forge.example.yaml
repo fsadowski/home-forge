@@ -24,6 +24,6 @@ all:
           ansible_host: 192.0.2.10 # Placeholder from the RFC 5737 documentation range
           ansible_port: 22
           ansible_user: <service-user>
-    prd:
+    production:
       hosts:
         srv-prd-dkr-01:

@@ -24,9 +24,9 @@ Every Host is in two groups: one for its Host Type and one for its Environment.
 | Group          | Hosts            |
 | -------------- | ---------------- |
 | `docker_hosts` | Docker Hosts     |
-| `prd`          | Production Hosts |
+| `production`   | Production Hosts |
 
-A new group is added with the first Host that needs it. Host names follow the [Host naming convention](../docs/host-naming.md).
+A new group is added with the first Host that needs it. Group names spell out the Host Type or Environment in full, such as `cluster_nodes` or `test`. The short codes, such as `prd`, belong to Host names, which follow the [Host naming convention](../docs/host-naming.md).
 
 Only `*.example.yaml` inventories are committed, with placeholder values only. When a Host or group is added, update the example in the same change. Addresses come from the [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737) documentation range, such as `192.0.2.10`.
 
