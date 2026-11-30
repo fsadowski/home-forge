@@ -110,16 +110,30 @@ If a Host drops your SSH connection, log in at its console. Run `sudo nft delete
 
 Run every command from this directory, so that `ansible.cfg` is loaded. Ansible reads `ansible.cfg` from the current directory and does not search parent directories.
 
+### Prepare the inventory
+
+The playbooks run against `inventory/home-forge.yaml`, which holds the real Host names, addresses, and personal values. It is gitignored and never committed, so create it from the example once:
+
+```sh
+cp inventory/home-forge.example.yaml inventory/home-forge.yaml
+```
+
+Then replace every placeholder in the copy: each Host's `ansible_host` and `ansible_user`, the Admin User's variables, and `nftables_ssh_sources`. The comments in the file say what each value is. When the example gains a Host, a group, or a variable, add it to your copy too.
+
+The file exists only on the Workstation. Keep a backup of it somewhere private, outside this repository.
+
+### Run a playbook
+
 Preview a change with check mode first, and add `--diff` to see what would change:
 
 ```sh
-ansible-playbook -i inventory/home-forge.example.yaml playbooks/common.yaml --check --diff
+ansible-playbook -i inventory/home-forge.yaml playbooks/common.yaml --check --diff
 ```
 
 Apply it once the preview looks right:
 
 ```sh
-ansible-playbook -i inventory/home-forge.example.yaml playbooks/common.yaml
+ansible-playbook -i inventory/home-forge.yaml playbooks/common.yaml
 ```
 
 To limit a run to one Host or group, add `--limit`, for example `--limit srv-prd-dkr-01`.
