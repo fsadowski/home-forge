@@ -49,3 +49,4 @@ Update this index in the same change as any new ADR or status change.
 | ADR                                                                            | Title                                                          | Status   |
 | ------------------------------------------------------------------------------ | -------------------------------------------------------------- | -------- |
 | [0001](../../ansible/docs/adr/0001-manage-the-firewall-with-plain-nftables.md) | Manage the firewall with plain nftables, in a table of its own | accepted |
+| [0002](../../ansible/docs/adr/0002-configure-hosts-with-ansible.md)            | Configure Hosts with Ansible                                   | accepted |
