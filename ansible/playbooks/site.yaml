@@ -4,3 +4,6 @@
 # after the Baseline, with its first role.
 - name: Baseline
   ansible.builtin.import_playbook: baseline.yaml
+
+- name: Docker Host
+  ansible.builtin.import_playbook: docker-host.yaml

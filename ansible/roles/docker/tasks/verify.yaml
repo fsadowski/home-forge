@@ -1,0 +1,87 @@
+---
+# Run the restart and reload now, so the checks below see the result.
+- name: Apply pending restarts before verifying
+  ansible.builtin.meta: flush_handlers
+
+# Skipped in check mode, where nothing has been installed or loaded.
+- name: Verify Docker
+  when: not ansible_check_mode
+  block:
+    - name: Read the daemon's settings
+      ansible.builtin.command:
+        argv:
+          - docker
+          - info
+          - --format
+          - "{% raw %}{{ json . }}{% endraw %}"
+      register: docker_info
+      changed_when: false
+
+    - name: Assert the daemon runs with the managed settings
+      vars:
+        docker_info_json: "{{ docker_info.stdout | from_json }}"
+      ansible.builtin.assert:
+        that:
+          - docker_info_json['LoggingDriver'] == 'local'
+          - docker_info_json['LiveRestoreEnabled']
+          - docker_info_json['DockerRootDir'] == docker_data_root
+          - docker_info_json['ServerVersion'] == (docker_packages | first).split(':')[1].split('-')[0]
+        fail_msg: >-
+          Docker runs {{ docker_info_json['ServerVersion'] }} with the
+          '{{ docker_info_json['LoggingDriver'] }}' log driver, live-restore
+          {{ docker_info_json['LiveRestoreEnabled'] }}, and its data in
+          {{ docker_info_json['DockerRootDir'] }}, not the managed settings.
+        quiet: true
+
+    # `config dump` shows the configuration containerd loads from the file,
+    # after migrating it from version 1. The restart handler has already run,
+    # so the daemon runs with it.
+    - name: Read containerd's configuration
+      ansible.builtin.command: /usr/bin/containerd config dump
+      register: docker_containerd_config
+      changed_when: false
+
+    - name: Assert containerd keeps its data on the data disk
+      ansible.builtin.assert:
+        that:
+          # The TOML encoder may quote the path with ' or ".
+          - >-
+            docker_containerd_config.stdout_lines
+            | select('match', '^root = [\'"]' ~ (docker_containerd_root | regex_escape) ~ '[\'"]$')
+            | list | length == 1
+        fail_msg: >-
+          containerd's root is not {{ docker_containerd_root }}, so images and
+          layers would fill the root disk.
+        quiet: true
+
+    # Membership of the docker group is root without a password, which would
+    # bypass the Admin User's password for sudo. See ADR 0003.
+    - name: Read the docker group
+      ansible.builtin.getent:
+        database: group
+        key: docker
+
+    - name: Assert the docker group has no members
+      vars:
+        docker_group_members: "{{ ansible_facts['getent_group']['docker'][2] }}"
+      ansible.builtin.assert:
+        that:
+          - docker_group_members == ''
+        fail_msg: >-
+          The docker group has members ({{ docker_group_members }}). Remove
+          them with `sudo gpasswd -d <user> docker`; use `sudo docker` instead.
+        quiet: true
+
+    - name: Read the forward chain
+      ansible.builtin.command: /usr/sbin/nft list chain inet {{ docker_nftables_table }} forward
+      register: docker_forward_chain
+      changed_when: false
+
+    - name: Assert the forward chain has Docker's rules
+      ansible.builtin.assert:
+        that:
+          - "'iifname \"docker0\" accept' in docker_forward_chain.stdout"
+        fail_msg: >-
+          The {{ docker_nftables_table }} forward chain has no Docker rules. Check
+          that /etc/nftables.conf includes /etc/nftables.d/*.nft.
+        quiet: true

@@ -1,0 +1,24 @@
+---
+# Handlers run in the order they are listed here, so containerd restarts
+# before Docker, which depends on it. daemon_reload picks up the drop-ins.
+# containerd's KillMode=process leaves running containers' shims up.
+- name: Restart containerd
+  ansible.builtin.systemd_service:
+    name: containerd
+    state: restarted
+    daemon_reload: true
+
+# live-restore keeps running containers up while the daemon restarts.
+- name: Restart Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+    daemon_reload: true
+
+# The nftables role's handler lives in the Baseline play, so this play needs
+# its own. Never use state=restarted or stopped: the unit's ExecStop runs
+# `nft flush ruleset`, which wipes Docker's tables too.
+- name: Reload nftables
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: reloaded

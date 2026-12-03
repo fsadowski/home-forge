@@ -1,0 +1,21 @@
+---
+- name: Check the inventory and the committed repository key
+  ansible.builtin.import_tasks: preflight.yaml
+
+- name: Add Docker's apt repository
+  ansible.builtin.import_tasks: repository.yaml
+
+- name: Install Docker Engine and the Compose plugin
+  ansible.builtin.import_tasks: packages.yaml
+
+- name: Keep Docker's and containerd's data on the data disk
+  ansible.builtin.import_tasks: storage.yaml
+
+- name: Configure the Docker daemon
+  ansible.builtin.import_tasks: daemon.yaml
+
+- name: Open the forward chain for Docker
+  ansible.builtin.import_tasks: firewall.yaml
+
+- name: Verify Docker
+  ansible.builtin.import_tasks: verify.yaml

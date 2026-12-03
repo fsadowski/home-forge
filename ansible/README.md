@@ -36,10 +36,11 @@ Only `*.example.yaml` inventories are committed, with placeholder values only. W
 
 `site.yaml` is the only playbook you run. Every run converges the whole Host, so drift anywhere is caught; narrow a run with `--limit` and `--tags`, as [Run a playbook](#run-a-playbook) shows.
 
-| Playbook        | Hosts | What it does                                                                                                                                                  |
-| --------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `site.yaml`     | `all` | Imports `baseline.yaml`, then one playbook per Host Type as those are added                                                                                   |
-| `baseline.yaml` | `all` | The Baseline: applies the [`preflight`](#preflight), [`packages`](#packages), [`sshd`](#sshd), [`admin_user`](#admin_user), and [`nftables`](#nftables) roles |
+| Playbook           | Hosts          | What it does                                                                                                                                                  |
+| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site.yaml`        | `all`          | Imports `baseline.yaml`, then one playbook per Host Type                                                                                                      |
+| `baseline.yaml`    | `all`          | The Baseline: applies the [`preflight`](#preflight), [`packages`](#packages), [`sshd`](#sshd), [`admin_user`](#admin_user), and [`nftables`](#nftables) roles |
+| `docker-host.yaml` | `docker_hosts` | Applies the [`docker`](#docker) role                                                                                                                          |
 
 Each role is tagged with its own name. `preflight` is tagged `always`, so the OS check runs whatever tags are chosen.
 
@@ -116,6 +117,23 @@ Never stop or restart `nftables.service`: its `ExecStop` runs `nft flush ruleset
 
 If a Host drops your SSH connection, log in at its console. Run `sudo nft delete table inet home_forge`, which removes only this role's table, and fix the cause in the repository before running the playbook again.
 
+### docker
+
+Installs Docker Engine and the Compose plugin on Docker Hosts, and configures the daemon. It runs in `docker-host.yaml`, after the Baseline. Why Docker, why rootful, and why Docker's repository is in [ADR 0003](../docs/adr/0003-run-docker-hosts-on-rootful-docker-engine.md).
+
+- **Pinned and held.** The packages come from Docker's apt repository at the exact versions in `roles/docker/vars/main.yaml`, and are held in apt. To change them, follow [Upgrade Docker](docs/runbooks/upgrade-docker.md). The committed signing key is checked against Docker's published fingerprint before it is installed.
+- **Data on the data disk.** Docker's `data-root` is `/data/docker`, and containerd's `root` is `/data/containerd`: with the containerd image store, images and layers live in containerd's root, which `data-root` does not move. `/data` is a separate disk that Bootstrap mounts. The role stops if it is not a mount point, and systemd drop-ins keep both daemons from starting without it.
+- **The daemon:** the `local` log driver, rotated at 10 MB with five files per container; `live-restore`, so a restart or upgrade leaves containers up; `no-new-privileges` by default; and networks only from `172.16.0.0/12`.
+- **Published Ports are filtered.** The role appends forward rules to the `home_forge` table through `/etc/nftables.d/docker.nft`: replies, traffic from Docker's bridges, and new connections to Published Ports only from `docker_published_sources`.
+- **No one is in the `docker` group.** Membership is root without a password. Use `sudo docker`. The role fails if the group has members.
+- **Each write is checked twice:** `dockerd --validate`, `containerd config dump`, and `nft -c` check the files before they are put in place, and afterwards the role checks the running daemon's version and settings, containerd's root, and the forward chain. The second check is skipped in check mode.
+
+| Variable                   | Required | Meaning                                                                            |
+| -------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `docker_published_sources` | yes      | The CIDRs that may reach Published Ports, IPv4 and IPv6 in one list; `[]` for none |
+
+It is set for the `docker_hosts` group in the gitignored inventory, as `inventory/home-forge.example.yaml` shows.
+
 ## Usage
 
 Run every command from this directory, so that `ansible.cfg` is loaded. Ansible reads `ansible.cfg` from the current directory and does not search parent directories.
@@ -128,7 +146,7 @@ The playbooks run against `inventory/home-forge.yaml`, which holds the real Host
 cp inventory/home-forge.example.yaml inventory/home-forge.yaml
 ```
 
-Then replace every placeholder in the copy: each Host's `ansible_host` and `ansible_user`, the Admin User's variables, and `nftables_ssh_sources`. The comments in the file say what each value is. When the example gains a Host, a group, or a variable, add it to your copy too.
+Then replace every placeholder in the copy: each Host's `ansible_host` and `ansible_user`, the Admin User's variables, `nftables_ssh_sources`, and `docker_published_sources`. The comments in the file say what each value is. When the example gains a Host, a group, or a variable, add it to your copy too.
 
 The file exists only on the Workstation. Keep a backup of it somewhere private, outside this repository.
 

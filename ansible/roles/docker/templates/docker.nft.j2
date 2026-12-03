@@ -1,0 +1,29 @@
+# {{ ansible_managed }}
+# Source: ansible/roles/docker.
+#
+# Included by /etc/nftables.conf after the {{ docker_nftables_table }} table is
+# defined, so these rules are appended to its forward chain on every load.
+# Docker's own iptables rules still apply: a packet must pass both.
+{% set ipv4_sources = docker_published_sources | reject('search', ':') | list %}
+{% set ipv6_sources = docker_published_sources | select('search', ':') | list %}
+
+# Replies to connections that were accepted.
+add rule inet {{ docker_nftables_table }} forward ct state established,related accept
+
+# Traffic from containers: egress, and traffic between containers. Docker's
+# own rules still isolate its networks from each other.
+add rule inet {{ docker_nftables_table }} forward iifname "docker0" accept
+add rule inet {{ docker_nftables_table }} forward iifname "br-*" accept
+
+# New connections to published ports, only from docker_published_sources.
+# `ct status dnat` matches traffic Docker translated for a published port,
+# so a container's address cannot be reached directly. A family without
+# sources gets no rule.
+{% for interface in ['docker0', 'br-*'] %}
+{% if ipv4_sources %}
+add rule inet {{ docker_nftables_table }} forward oifname "{{ interface }}" ct status dnat ip saddr { {{ ipv4_sources | join(', ') }} } accept
+{% endif %}
+{% if ipv6_sources %}
+add rule inet {{ docker_nftables_table }} forward oifname "{{ interface }}" ct status dnat ip6 saddr { {{ ipv6_sources | join(', ') }} } accept
+{% endif %}
+{% endfor %}
