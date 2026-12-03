@@ -6,4 +6,8 @@ nftables_config_path: /etc/nftables.conf
 # and a reload must leave them alone.
 nftables_table: home_forge
 
+# Roles for a Host Type append rules to the table from files here, such as
+# docker.nft. The ruleset includes every *.nft file in it.
+nftables_include_dir: /etc/nftables.d
+
 nftables_ssh_port: 22

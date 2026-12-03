@@ -1,4 +1,14 @@
 ---
+# Created here, so the include in the ruleset has a directory to read even on
+# a Host Type that adds no rules.
+- name: Create the include directory for other roles' rules
+  ansible.builtin.file:
+    path: "{{ nftables_include_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 # Validating the file catches syntax errors and malformed addresses before it
 # is in place. `nft -c` needs CAP_NET_ADMIN, which become provides.
 - name: Write the nftables ruleset

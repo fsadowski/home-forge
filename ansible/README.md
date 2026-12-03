@@ -98,6 +98,7 @@ The inbound firewall. It writes `/etc/nftables.conf` from `roles/nftables/templa
 
 - **Inbound is dropped by default.** Allowed: replies to the Host's own traffic, loopback, the ICMPv6 that IPv6 needs, ping, and SSH from `nftables_ssh_sources`. Drops are silent, with a counter.
 - **Outbound is allowed. Forwarding is dropped,** which also drops Docker's and k3s's forwarded traffic: the roles that install them must add their own forward rules.
+- **Other roles add rules through `/etc/nftables.d/`.** The ruleset includes every `*.nft` file there, in the same transaction, so a reload keeps them. A role for a Host Type writes `add rule inet home_forge …` lines to a file of its own, as `docker` does.
 - **Only the `inet home_forge` table is managed.** The file never flushes the whole ruleset, so the tables Docker and k3s create survive a reload.
 - **Before it changes anything,** it checks that the Workstation's address, as the Host sees it, is in `nftables_ssh_sources`. A wrong list fails the run instead of locking you out.
 - **ufw is removed,** so there is one owner of the firewall rules.
