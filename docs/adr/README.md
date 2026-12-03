@@ -39,10 +39,11 @@ Update this index in the same change as any new ADR or status change.
 
 ### System-wide
 
-| ADR                                             | Title                           | Status   |
-| ----------------------------------------------- | ------------------------------- | -------- |
-| [0001](0001-record-architecture-decisions.md)   | Record architecture decisions   | accepted |
-| [0002](0002-pin-workstation-tools-with-mise.md) | Pin Workstation tools with mise | accepted |
+| ADR                                                       | Title                                                               | Status   |
+| --------------------------------------------------------- | ------------------------------------------------------------------- | -------- |
+| [0001](0001-record-architecture-decisions.md)             | Record architecture decisions                                       | accepted |
+| [0002](0002-pin-workstation-tools-with-mise.md)           | Pin Workstation tools with mise                                     | accepted |
+| [0003](0003-run-docker-hosts-on-rootful-docker-engine.md) | Run Docker Hosts on rootful Docker Engine, from Docker's repository | accepted |
 
 ### Host Configuration
 

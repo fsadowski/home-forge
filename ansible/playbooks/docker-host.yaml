@@ -1,0 +1,10 @@
+---
+# Configuration for Docker Hosts, on top of the Baseline. Run it through
+# site.yaml, not on its own.
+- name: Docker Host
+  hosts: docker_hosts
+  become: true
+
+  roles:
+    - role: docker
+      tags: docker

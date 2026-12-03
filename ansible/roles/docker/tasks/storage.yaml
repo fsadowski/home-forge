@@ -1,0 +1,37 @@
+---
+# containerd.io ships this file as a conffile. Ansible's apt module keeps the
+# local copy on upgrades (force-confold), so a package upgrade never reverts it.
+- name: Write the containerd configuration
+  ansible.builtin.template:
+    src: containerd-config.toml.j2
+    dest: "{{ docker_containerd_config_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/bin/containerd --config %s config dump
+  notify: Restart containerd
+
+- name: Create the drop-in directories for the daemons
+  ansible.builtin.file:
+    path: /etc/systemd/system/{{ item.unit }}.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ docker_systemd_dropins }}"
+  loop_control:
+    label: "{{ item.unit }}"
+
+- name: Make the daemons wait for the data disk
+  ansible.builtin.template:
+    src: requires-mounts.conf.j2
+    dest: /etc/systemd/system/{{ item.unit }}.d/home-forge.conf
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ docker_systemd_dropins }}"
+  loop_control:
+    label: "{{ item.unit }}"
+  notify:
+    - Restart containerd
+    - Restart Docker

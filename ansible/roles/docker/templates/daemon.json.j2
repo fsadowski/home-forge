@@ -1,0 +1,17 @@
+{
+  "data-root": "{{ docker_data_root }}",
+  "firewall-backend": "iptables",
+  "no-new-privileges": true,
+  "log-driver": "local",
+  "log-opts": {
+    "max-size": "{{ docker_log_max_size }}",
+    "max-file": "{{ docker_log_max_file }}"
+  },
+  "live-restore": true,
+  "default-address-pools": [
+    {
+      "base": "{{ docker_address_pool_base }}",
+      "size": {{ docker_address_pool_size }}
+    }
+  ]
+}

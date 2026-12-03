@@ -6,7 +6,7 @@ Planned contexts. Each one gets its own glossary, linked from here, when its fir
 
 - Provisioning (`opentofu/`): creates and destroys infrastructure
 - [Host Configuration](ansible/GLOSSARY.md) (`ansible/`): configures the operating system of existing Hosts
-- Containerized Services (`docker/`): defines the services that run on the Docker Host
+- Containerized Services (`docker/`): defines the services that run on Docker Hosts
 - Cluster Workloads (`kubernetes/`): defines what runs on the Cluster
 
 ## Relationships
@@ -14,7 +14,7 @@ Planned contexts. Each one gets its own glossary, linked from here, when its fir
 - **Provisioning → Host Configuration**: Provisioning creates VM Hosts on a Hypervisor; Host Configuration configures them once they are reachable.
 - **Physical Hosts**: Bootstrapped by hand; Host Configuration takes over from there.
 - **Host Configuration → Cluster Workloads**: Host Configuration installs k3s on the Cluster Nodes; Cluster Workloads run on top of it.
-- **Host Configuration → Containerized Services**: Host Configuration prepares the Docker Host; Containerized Services define what runs on it.
+- **Host Configuration → Containerized Services**: Host Configuration prepares Docker Hosts; Containerized Services define what runs on them.
 
 ## Shared language
 
@@ -77,6 +77,10 @@ A Cluster Node that runs Cluster Workloads but not the control plane.
 _Avoid_: agent, worker, minion
 
 ### Workloads
+
+**Published Port**:
+A container port that Compose maps to a port on its Docker Host. It is reachable only from the networks Host Configuration allows, whatever address Compose binds it to.
+_Avoid_: exposed port, open port
 
 **Cluster**:
 The k3s cluster that runs the Cluster Workloads. Its members are the Cluster Nodes.

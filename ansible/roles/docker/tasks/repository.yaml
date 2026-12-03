@@ -1,0 +1,26 @@
+---
+# The key and the sources file are written directly, not with
+# deb822_repository, which needs python3-debian on the Host and fails in check
+# mode without it.
+- name: Install Docker's repository key
+  ansible.builtin.copy:
+    src: docker.asc
+    dest: "{{ docker_apt_key_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_apt_key
+
+- name: Add Docker's apt repository
+  ansible.builtin.template:
+    src: docker.sources.j2
+    dest: "{{ docker_apt_sources_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_apt_sources
+
+- name: Refresh the apt cache for the new repository
+  ansible.builtin.apt:
+    update_cache: true
+  when: docker_apt_key is changed or docker_apt_sources is changed

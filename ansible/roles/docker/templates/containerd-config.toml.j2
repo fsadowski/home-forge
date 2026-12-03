@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+# Source: ansible/roles/docker.
+#
+# Replaces the file the containerd.io package ships, keeping its one setting.
+# There is no `version`, as in the package's file, so containerd reads it as a
+# version 1 config and migrates it in memory.
+
+# Docker does not use the CRI plugin, which is there for Kubernetes.
+disabled_plugins = ["cri"]
+
+# Images and container layers, on the data disk.
+root = "{{ docker_containerd_root }}"

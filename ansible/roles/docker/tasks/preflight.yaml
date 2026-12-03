@@ -1,0 +1,63 @@
+---
+# An empty list is valid: no published port is then reachable from outside.
+# A missing one is a mistake in the inventory.
+- name: Assert the published-port sources are set in the inventory
+  ansible.builtin.assert:
+    that:
+      - docker_published_sources is defined
+      - docker_published_sources is not string
+    fail_msg: >-
+      Set docker_published_sources to the CIDRs that may reach published
+      ports, as inventory/home-forge.example.yaml shows. Use [] for none.
+    quiet: true
+
+# apt checks signatures against this key, so it decides what runs as root.
+# The check reads the file that is about to be copied, on the Workstation,
+# so it runs in check mode too and before anything reaches the Host.
+- name: Read the fingerprint of the committed repository key
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --show-keys
+      - --with-colons
+      - "{{ role_path }}/files/docker.asc"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  register: docker_key_listing
+  changed_when: false
+  check_mode: false
+
+- name: Assert the committed key is Docker's
+  vars:
+    docker_key_fingerprints: >-
+      {{ docker_key_listing.stdout_lines | select('match', '^fpr:')
+         | map('split', ':') | map(attribute=9) | list }}
+  ansible.builtin.assert:
+    that:
+      - docker_key_fingerprints | first | default('') == docker_apt_key_fingerprint
+    fail_msg: >-
+      files/docker.asc has the fingerprint
+      {{ docker_key_fingerprints | first | default('none') }},
+      not Docker's {{ docker_apt_key_fingerprint }}.
+    quiet: true
+  run_once: true
+
+- name: Assert the Host's architecture is supported
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] in docker_apt_architectures
+    fail_msg: >-
+      Docker's repository is not set up for {{ ansible_facts['architecture'] }}.
+      Add it to docker_apt_architectures.
+    quiet: true
+
+# Bootstrap mounts the data disk. Without it, the daemons would not start.
+- name: Assert the data disk is mounted
+  ansible.builtin.assert:
+    that:
+      - docker_data_mount in (ansible_facts['mounts'] | map(attribute='mount'))
+    fail_msg: >-
+      {{ docker_data_mount }} is not a mount point. Mount the data disk during
+      Bootstrap; Docker and containerd keep their data on it.
+    quiet: true

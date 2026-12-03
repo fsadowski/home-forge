@@ -19,6 +19,11 @@ all:
       - 2001:db8::/64 # Placeholder from the RFC 3849 documentation range
   children:
     docker_hosts:
+      vars:
+        # The networks that may reach Published Ports, IPv4 and IPv6 in one
+        # list. Use [] to keep every Published Port unreachable from outside.
+        docker_published_sources:
+          - 192.0.2.0/24 # Placeholder from the RFC 5737 documentation range
       hosts:
         srv-prd-dkr-01:
           ansible_host: 192.0.2.10 # Placeholder from the RFC 5737 documentation range

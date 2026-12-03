@@ -1,0 +1,15 @@
+---
+# The home_forge forward chain drops by default, and a drop there is final
+# whatever Docker's own tables accept. These rules are appended to it through
+# the nftables role's include directory. `nft -c` checks the file against the
+# loaded table before it is in place, so a bad rule never reaches the file
+# nftables.service loads at boot.
+- name: Write Docker's forward rules
+  ansible.builtin.template:
+    src: docker.nft.j2
+    dest: "{{ docker_nftables_rules_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/nft -c -f %s
+  notify: Reload nftables

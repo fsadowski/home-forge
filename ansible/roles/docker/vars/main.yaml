@@ -1,0 +1,72 @@
+---
+# Docker's apt repository keeps older versions installable, so exact pins keep
+# working; Ubuntu's archive keeps only the latest. The version strings carry
+# the release codename, so they change with every Ubuntu release. To bump
+# them, follow docs/runbooks/upgrade-docker.md.
+docker_packages:
+  - docker-ce=5:29.10.1-1~ubuntu.26.04~resolute
+  - docker-ce-cli=5:29.10.1-1~ubuntu.26.04~resolute
+  - containerd.io=2.4.2-4~ubuntu.26.04~resolute
+  - docker-compose-plugin=5.8.1-1~ubuntu.26.04~resolute
+  # Recommended by the CLI and Compose: `docker compose build` needs it.
+  - docker-buildx-plugin=0.39.1-1~ubuntu.26.04~resolute
+
+# Ubuntu's own builds conflict with Docker's packages. The list follows
+# Docker's install guide for Ubuntu.
+docker_conflicting_packages:
+  - docker.io
+  - docker-compose
+  - docker-compose-v2
+  - docker-doc
+  - podman-docker
+  - containerd
+  - runc
+
+docker_apt_repository_url: https://download.docker.com/linux/ubuntu
+docker_apt_key_path: /etc/apt/keyrings/docker.asc
+docker_apt_sources_path: /etc/apt/sources.list.d/docker.sources
+
+# The committed key in files/docker.asc must have this fingerprint, the one
+# Docker publishes in its install guide for Ubuntu.
+docker_apt_key_fingerprint: 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+
+# Ansible reports kernel architectures; apt wants Debian's names.
+docker_apt_architectures:
+  x86_64: amd64
+  aarch64: arm64
+
+docker_daemon_config_path: /etc/docker/daemon.json
+
+# Bootstrap mounts a separate disk here; this role never creates or formats it.
+# Docker and containerd keep their data on it, so images, layers, and volumes
+# never fill the root disk.
+docker_data_mount: /data
+docker_data_root: /data/docker
+
+# With the containerd image store, Docker's default since 29.0, images and
+# container layers live in containerd's root, which data-root does not move.
+docker_containerd_root: /data/containerd
+docker_containerd_config_path: /etc/containerd/config.toml
+
+# Each daemon refuses to start until its data directory's mount is up, so it
+# never writes to the root disk underneath an unmounted /data.
+docker_systemd_dropins:
+  - unit: containerd.service
+    path: "{{ docker_containerd_root }}"
+  - unit: docker.service
+    path: "{{ docker_data_root }}"
+
+# The local driver rotates and compresses logs; Docker's docs recommend it over
+# json-file. Alloy can still read the logs through the Docker API.
+docker_log_max_size: 10m
+docker_log_max_file: 5
+
+# Docker's networks come from this range only, so they never overlap the
+# LAN's addresses in 192.168.0.0/16. /24 networks give up to 4096 of them.
+docker_address_pool_base: 172.16.0.0/12
+docker_address_pool_size: 24
+
+# The table the nftables role owns. This role appends its forward rules to it
+# through the nftables role's include directory.
+docker_nftables_table: home_forge
+docker_nftables_rules_path: /etc/nftables.d/docker.nft

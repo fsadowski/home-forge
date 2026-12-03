@@ -55,3 +55,7 @@ table inet {{ nftables_table }} {
     type filter hook output priority filter; policy accept;
   }
 }
+
+# Rules other roles append to this table, loaded in the same transaction, so a
+# reload keeps them. A wildcard that matches no file is not an error.
+include "{{ nftables_include_dir }}/*.nft"
