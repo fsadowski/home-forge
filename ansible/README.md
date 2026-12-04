@@ -97,7 +97,7 @@ Its name and keys are personal, so they are set in the gitignored inventory, as 
 
 The inbound firewall. It writes `/etc/nftables.conf` from `roles/nftables/templates/nftables.conf.j2` and loads it with `nftables.service`. It runs last, so SSH access is complete before the firewall tightens. Why plain nftables, and why a table of its own, is in [ADR 0001](docs/adr/0001-manage-the-firewall-with-plain-nftables.md).
 
-- **Inbound is dropped by default.** Allowed: replies to the Host's own traffic, loopback, the ICMPv6 that IPv6 needs, ping, and SSH from `nftables_ssh_sources`. Drops are silent, with a counter.
+- **Inbound is dropped by default.** Allowed: replies to the Host's own traffic, loopback, the ICMPv6 that IPv6 needs, ping, and SSH from `nftables_ssh_sources`. SSH is opened on the Host's `ansible_port`, 22 by default, so the firewall and the connection always agree on the port. Drops are silent, with a counter.
 - **Outbound is allowed. Forwarding is dropped,** which also drops Docker's and k3s's forwarded traffic: the roles that install them must add their own forward rules.
 - **Other roles add rules through `/etc/nftables.d/`.** The ruleset includes every `*.nft` file there, in the same transaction, so a reload keeps them. A role for a Host Type writes `add rule inet home_forge …` lines to a file of its own, as `docker` does.
 - **Only the `inet home_forge` table is managed.** The file never flushes the whole ruleset, so the tables Docker and k3s create survive a reload.

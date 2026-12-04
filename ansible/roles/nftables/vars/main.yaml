@@ -10,4 +10,7 @@ nftables_table: home_forge
 # docker.nft. The ruleset includes every *.nft file in it.
 nftables_include_dir: /etc/nftables.d
 
-nftables_ssh_port: 22
+# The port Ansible connects to is the port sshd listens on, so the firewall
+# opens that one. A second, separate value could drift from it and lock the
+# Workstation out. 22 is the default for both ssh and Ansible.
+nftables_ssh_port: "{{ ansible_port | default(22) }}"
