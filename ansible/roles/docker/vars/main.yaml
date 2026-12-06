@@ -70,3 +70,7 @@ docker_address_pool_size: 24
 # through the nftables role's include directory.
 docker_nftables_table: home_forge
 docker_nftables_rules_path: /etc/nftables.d/docker.nft
+
+# The nftables role's ruleset. Preflight checks that it includes the directory
+# docker_nftables_rules_path is in.
+docker_nftables_config_path: /etc/nftables.conf
