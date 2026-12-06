@@ -61,3 +61,36 @@
       {{ docker_data_mount }} is not a mount point. Mount the data disk during
       Bootstrap; Docker and containerd keep their data on it.
     quiet: true
+
+# The forward rules go in a directory the Baseline's nftables role creates and
+# includes. A Host whose Baseline predates that directory, or a run of
+# docker-host.yaml on its own, would otherwise install and start Docker, then
+# fail at the rules with the forward chain still dropping every container's
+# traffic. The checks only read files, so they run in check mode too.
+- name: Read the nftables include directory
+  ansible.builtin.stat:
+    path: "{{ docker_nftables_rules_path | dirname }}"
+  register: docker_nftables_include_dir
+  check_mode: false
+
+- name: Read the nftables ruleset
+  ansible.builtin.slurp:
+    src: "{{ docker_nftables_config_path }}"
+  register: docker_nftables_config
+  failed_when: false
+  check_mode: false
+
+- name: Assert the Baseline's firewall includes Docker's rules
+  vars:
+    docker_nftables_include_line: include "{{ docker_nftables_rules_path | dirname }}/*.nft"
+  ansible.builtin.assert:
+    that:
+      - docker_nftables_include_dir.stat.isdir | default(false)
+      - docker_nftables_config.content is defined
+      - docker_nftables_include_line in (docker_nftables_config.content | b64decode)
+    fail_msg: >-
+      {{ docker_nftables_config_path }} does not include
+      {{ docker_nftables_rules_path | dirname }}/*.nft, so Docker's forward
+      rules would never load. The Baseline is missing or out of date: run
+      playbooks/site.yaml, not docker-host.yaml on its own.
+    quiet: true
