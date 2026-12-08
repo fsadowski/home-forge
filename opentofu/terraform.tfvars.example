@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars, which is gitignored and loaded automatically, and
+# fill in the real values. Addresses here are from the RFC 5737 documentation
+# range. Secrets go in .env instead.
+
+service_user_name       = "<service-user>"
+service_user_public_key = "<public-key>"
+
+tofu_test_ipv4_address = "192.0.2.20/24"
+ipv4_gateway           = "192.0.2.1"
+dns_servers            = ["192.0.2.1"]

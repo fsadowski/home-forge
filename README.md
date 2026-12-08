@@ -36,6 +36,7 @@ Docker is not managed by mise. Install it with the operating system's package ma
 
 - [Architecture Decision Records](docs/adr/README.md): how decisions are recorded, and an index of every ADR
 - [Ansible](ansible/README.md): how Hosts are configured, and how to run the playbooks
+- [OpenTofu](opentofu/README.md): how VMs are created, and how to run OpenTofu
 - [Host naming convention](docs/host-naming.md): how Hosts, Hypervisors, and the Workstation are named
 - [Glossary map](GLOSSARY-MAP.md): the domain terms used across the repository
 - [AGENTS.md](AGENTS.md): working agreements and engineering standards for contributors, human or AI

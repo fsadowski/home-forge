@@ -56,17 +56,13 @@ Run the commands in a root shell on the Hypervisor.
 
    The secret is shown once and cannot be read again.
 
-6. On the Workstation, create `opentofu/.env`, readable only by you:
+6. On the Workstation, create `opentofu/.env` from the example, readable only by you. Skip this if the file already exists, because the command overwrites it:
 
    ```sh
-   install -m 0600 /dev/null opentofu/.env
+   install -m 0600 opentofu/.env.example opentofu/.env
    ```
 
-   This empties the file if it already exists. Open it in an editor and add the token. Keep the single quotes, because the shell can treat `!` as a special character:
-
-   ```sh
-   PROXMOX_VE_API_TOKEN='tofu@pve!workstation=<secret>'
-   ```
+   Open it in an editor and replace `<secret>` in `PROXMOX_VE_API_TOKEN`. Keep the single quotes.
 
    The file is gitignored. Never commit the secret, and do not paste it into an issue or a chat.
 
