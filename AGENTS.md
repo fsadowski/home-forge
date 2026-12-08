@@ -11,7 +11,7 @@ Everything is held to production-ready standards, even though it runs at home.
 
 ## Repository layout
 
-The directories are listed in the [Structure section of `README.md`](README.md#structure). The repository is at an early stage, and some of them may not exist yet. Create them as needed and keep each kind of work in its directory. Use OpenTofu, not Terraform.
+The directories are listed in the [Structure section of `README.md`](README.md#structure). The repository is at an early stage, and some of them may not exist yet. Create them as needed and keep each kind of work in its directory. Use [OpenTofu, not Terraform](docs/adr/0004-use-opentofu-not-terraform.md).
 
 `opentofu/`, `ansible/`, `docker/`, and `kubernetes/` are each a planned context, listed in `GLOSSARY-MAP.md`. Before changing files in a context, read its `AGENTS.md` if it has one.
 
@@ -27,7 +27,7 @@ The directories are listed in the [Structure section of `README.md`](README.md#s
 ## Engineering standards
 
 - **Declarative and idempotent:** a repeated run with no changes must report no changes.
-- **No manual drift:** changes to the homelab are made through this repository, not by hand on a machine. Exceptions, until a decision covers them: the Bootstrap of a Physical Host and the configuration of the Hypervisor.
+- **No manual drift:** changes to the homelab are made through this repository, not by hand on a machine. Exceptions: the configuration of a Hypervisor, as [ADR 0005](docs/adr/0005-run-vm-hosts-on-proxmox.md) decides, and, until a decision covers it, the Bootstrap of a Physical Host.
 - **Pinned versions:** pin OpenTofu providers, Ansible collections, container images, and Helm charts to explicit versions. Never use `latest`.
 - **Least privilege:** avoid running containers as root, and scope credentials and permissions to what is needed.
 - **Readable over clever:** use clear names, and comment only to explain why something is done.

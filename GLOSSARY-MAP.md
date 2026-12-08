@@ -4,7 +4,7 @@
 
 Planned contexts. Each one gets its own glossary, linked from here, when its first context-specific term is resolved:
 
-- Provisioning (`opentofu/`): creates and destroys infrastructure
+- [Provisioning](opentofu/GLOSSARY.md) (`opentofu/`): creates and destroys infrastructure
 - [Host Configuration](ansible/GLOSSARY.md) (`ansible/`): configures the operating system of existing Hosts
 - Containerized Services (`docker/`): defines the services that run on Docker Hosts
 - Cluster Workloads (`kubernetes/`): defines what runs on the Cluster
