@@ -44,6 +44,8 @@ Update this index in the same change as any new ADR or status change.
 | [0001](0001-record-architecture-decisions.md)             | Record architecture decisions                                       | accepted |
 | [0002](0002-pin-workstation-tools-with-mise.md)           | Pin Workstation tools with mise                                     | accepted |
 | [0003](0003-run-docker-hosts-on-rootful-docker-engine.md) | Run Docker Hosts on rootful Docker Engine, from Docker's repository | accepted |
+| [0004](0004-use-opentofu-not-terraform.md)                | Use OpenTofu, not Terraform                                         | accepted |
+| [0005](0005-run-vm-hosts-on-proxmox.md)                   | Run VM Hosts on Proxmox, configured by hand                         | accepted |
 
 ### Host Configuration
 

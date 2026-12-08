@@ -2,7 +2,7 @@
 
 Provisioning: creates VMs on a Hypervisor and bootstraps them, so Host Configuration can take over. Terms are defined in [`GLOSSARY-MAP.md`](../GLOSSARY-MAP.md) and [`GLOSSARY.md`](GLOSSARY.md).
 
-OpenTofu manages VMs only. The Hypervisor's network, storage, users, and VM Templates are set up by hand, following the [runbooks](#before-the-first-run).
+OpenTofu manages VMs only. The Hypervisor's network, storage, users, and VM Templates are set up by hand, following the [runbooks](#before-the-first-run). Why is in [0005. Run VM Hosts on Proxmox, configured by hand](../docs/adr/0005-run-vm-hosts-on-proxmox.md), and why OpenTofu is in [0004. Use OpenTofu, not Terraform](../docs/adr/0004-use-opentofu-not-terraform.md).
 
 It currently creates one VM on `pve-prd-01`: `tofu-test`, which proves the setup works. It is temporary, it is not a Host, and the first real VM Host replaces it.
 
